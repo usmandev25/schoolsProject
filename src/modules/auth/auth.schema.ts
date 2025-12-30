@@ -18,3 +18,8 @@ export const registerSchema = z.object({
     .regex(/[0-9]/, "Добавь цифру")
     .regex(/[^A-Za-z0-9]/, "Добавь спецсимвол"),
 });
+
+export const loginSchema = z.object({
+  email: z.string().email("Неверный email"),
+  password: z.string().min(8, { message: "короткий пароль" }),
+});

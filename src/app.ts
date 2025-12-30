@@ -5,7 +5,7 @@ export const buildServer = () => {
   const app = express();
   app.use(express.json());
 
-  app.use("/", globalRouter)
+  app.use("/api", globalRouter)
 
   return app;
 };
