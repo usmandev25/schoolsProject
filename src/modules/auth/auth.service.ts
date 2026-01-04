@@ -4,19 +4,10 @@ import jwt from "jsonwebtoken";
 import { createToken } from "../../utils/token";
 import { pool } from "../../plugins/postgres";
 import bcrypt from "bcryptjs";
+import { IAuthBody, JwtPayload } from "../../types/auth.type";
 
-export interface IBody {
-  user_name: string;
-  email: string;
-  password: string;
-}
-interface JwtPayload {
-  user_id: string;
-  iat?: number;
-  exp?: number;
-}
 
-export const registerService = async (body: IBody) => {
+export const registerService = async (body: IAuthBody) => {
   const founded = await pool.query("select * from users where email = $1", [
     body.email,
   ]);
@@ -33,9 +24,10 @@ export const registerService = async (body: IBody) => {
 };
 
 export const loginService = async (email: string, password: string) => {
+  const newEmail = email.toLowerCase()
   const user = await pool.query(
     "select user_id, email, password from users where email = $1",
-    [email]
+    [newEmail]
   );
   if (user.rowCount === 0) {
     throw { status: 409, message: "this email is not founded in base" };
@@ -47,7 +39,7 @@ export const loginService = async (email: string, password: string) => {
 
   const token = createToken({
     user_id: user.rows[0].user_id,
-    email: user.rows[0].email,
+    email: user.rows[0].newEmail,
   });
 
   const expires_at = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000);
@@ -58,7 +50,7 @@ export const loginService = async (email: string, password: string) => {
 
   return {
     user_id: user.rows[0].user_id,
-    email: user.rows[0].email,
+    email: user.rows[0].newEmail,
     token,
     refreshToken,
   };
@@ -85,7 +77,9 @@ export const getMeService = async (user_id: string) => {
   }
 };
 
-export const refresh_token_service = async (refreshToken: string): Promise<string> => {
+export const refresh_token_service = async (
+  refreshToken: string
+): Promise<string> => {
   try {
     if (!refreshToken) {
       throw new Error("Refresh token is required");
@@ -121,3 +115,15 @@ export const refresh_token_service = async (refreshToken: string): Promise<strin
   }
 };
 
+export const logoutService = async (refresh_token: string) => {
+  try {
+    if (!refresh_token) throw new Error("Refresh_token не найден");
+    const response = await pool.query(
+      "delete from refresh_tokens where token = $1",
+      [refresh_token]
+    );
+    return response.rows[0];
+  } catch (error) {
+    throw error;
+  }
+};

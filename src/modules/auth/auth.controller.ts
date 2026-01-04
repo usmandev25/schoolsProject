@@ -3,6 +3,7 @@ import { loginSchema, registerSchema } from "./auth.schema";
 import {
   getMeService,
   loginService,
+  logoutService,
   refresh_token_service,
   registerService,
 } from "./auth.service";
@@ -78,11 +79,34 @@ export const refresh_token = async (
   res: Response
 ) => {
   try {
-    const {refresh_token} = req.body;
-    if (!refresh_token) return res.status(400).json({message: "No token provided"})
+    const { refresh_token } = req.body;
+    if (!refresh_token)
+      return res.status(400).json({ message: "No token provided" });
     const response = await refresh_token_service(refresh_token);
     res.status(201).json({
       message: "access token updated successfully",
+      status: "success",
+      data: response,
+    });
+  } catch (error: any) {
+    res.status(401).json({ message: error.message });
+  }
+};
+
+export const logout = async (
+  req: Request<{}, {}, { refresh_token: string }>,
+  res: Response
+) => {
+  try {
+    const { refresh_token } = req.body;
+    if (!refresh_token) {
+      res.status(401).json({
+        message: "token is not found",
+      });
+    }
+    const response = logoutService(refresh_token);
+    res.status(201).json({
+      message: "token is deleted successfully",
       status: "success",
       data: response,
     });
